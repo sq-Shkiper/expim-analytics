@@ -72,7 +72,9 @@
     <div id="p-dash" class="box ui" style="left:1295px;top:145px;width:240px;height:62px"><b>Сводка</b><span>KPI, товары, площадки, расходы</span></div>
     <div id="p-details" class="box ui" style="left:1295px;top:230px;width:240px;height:62px"><b>Детализация</b><span>показатель → операции → партии</span></div>
     <div id="p-stock" class="box ui" style="left:1295px;top:420px;width:240px;height:62px"><b>Остатки</b><span>партии и цены закупки</span></div>
-    <div id="p-ops" class="box ui" style="left:1295px;top:505px;width:240px;height:62px"><b>Операции</b><span>списки и формы ввода</span></div>
+    <div id="p-ops" class="box ui" style="left:1295px;top:500px;width:240px;height:62px"><b>Операции</b><span>списки и формы ввода</span></div>
+    <div id="p-prices" class="box ui" style="left:1295px;top:580px;width:240px;height:62px"><b>Цены</b><span>калькулятор, массовое изменение</span></div>
+    <div id="pricing" class="box rep" style="left:995px;top:540px;width:230px;height:102px;--c:#0e8f9a"><b>PricingService</b><span>цена от маржи и маржа от цены, правила товара, массовое изменение, журнал цен</span></div>
 
     <div id="port-write" class="box port" style="left:335px;top:690px;width:250px;height:52px"><b>Запись операций</b><span>через OperationService</span></div>
     <div id="port-event" class="box port" style="left:655px;top:690px;width:270px;height:52px"><b>Подписка на InventoryChanged</b></div>
@@ -82,7 +84,7 @@
     <div id="m-returns" class="box future" style="left:260px;top:795px;width:200px;height:82px"><b>Возвраты</b><span>товар обратно в партию, обратная логистика</span></div>
     <div id="m-warehouse" class="box future" style="left:475px;top:795px;width:200px;height:82px"><b>Склад и остатки FBO</b><span>склады площадок, товар в пути</span></div>
     <div id="m-notify" class="box future" style="left:690px;top:795px;width:200px;height:82px"><b>Уведомления</b><span>Telegram: товар заканчивается, нет себестоимости</span></div>
-    <div id="m-pricing" class="box future" style="left:905px;top:795px;width:200px;height:82px"><b>Ценообразование</b><span>минимальная цена от себестоимости FIFO</span></div>
+    <div id="m-pricing" class="box future" style="left:905px;top:795px;width:200px;height:82px"><b>Выгрузка цен</b><span>журнал цен → API площадок, репрайсер по конкурентам</span></div>
     <div id="m-finance" class="box future" style="left:1120px;top:795px;width:200px;height:82px"><b>Финансы</b><span>налоги, ДДС, постоянные расходы</span></div>
     <div id="m-ai" class="box future" style="left:1335px;top:795px;width:200px;height:82px"><b>ИИ-ассистент</b><span>вопросы по отчётам через tool calling</span></div>
 
@@ -162,6 +164,8 @@ h('profit', 'p-dash', 1260, -10, 0);
 h('profit', 'p-details', 1268, 10, 0);
 h('stock', 'p-stock', 1260, 0, 0);
 h('stock', 'p-dash', 1252, -14, 14);
+v('stock', 'pricing');
+h('pricing', 'p-prices', 1260, 10, 0);
 
 // точки подключения
 (() => {
@@ -169,8 +173,8 @@ h('stock', 'p-dash', 1252, -14, 14);
     line([[op.x, op.y + op.h - 12], [636, op.y + op.h - 12], [636, 670], [pw.x + pw.w - 40, 670], [pw.x + pw.w - 40, pw.y]]);
     const ev = box('event'), pe = box('port-event');
     line([[ev.x + ev.w, ev.y + ev.h / 2], [944, ev.y + ev.h / 2], [944, 668], [pe.x + pe.w - 40, 668], [pe.x + pe.w - 40, pe.y]]);
-    const st = box('stock'), pr = box('port-read');
-    line([[st.x + st.w / 2, st.y + st.h], [pr.x + pr.w / 2, pr.y]]);
+    const pc = box('pricing'), pr = box('port-read');
+    line([[pc.x + pc.w / 2, pc.y + pc.h], [pr.x + pr.w / 2, pr.y]]);
 })();
 
 // модули в перспективе

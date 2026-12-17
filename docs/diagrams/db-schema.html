@@ -36,12 +36,13 @@
         <span style="--c:#1f9d55">Учёт операций</span>
         <span style="--c:#e07b1f">Расчёт FIFO</span>
         <span style="--c:#7a4fd6">Интеграции с площадками</span>
+        <span style="--c:#0e8f9a">Ценообразование</span>
     </div>
     <svg id="lines" width="2030" height="1000"></svg>
 </div>
 
 <script>
-const C = { catalog: '#2f6fed', ops: '#1f9d55', fifo: '#e07b1f', sync: '#7a4fd6' };
+const C = { catalog: '#2f6fed', ops: '#1f9d55', fifo: '#e07b1f', sync: '#7a4fd6', pricing: '#0e8f9a' };
 
 const tables = [
     { id: 'purchases', group: 'ops', col: 0, row: 0, title: 'Поступления (партии)', cols: [
@@ -51,10 +52,12 @@ const tables = [
         ['id', 'bigint', 'pk'], ['sku', 'varchar', 'uk'], ['name', 'varchar'], ['is_active', 'bool'] ] },
     { id: 'product_marketplace', group: 'catalog', col: 2, row: 0, title: 'ID товара на площадке', cols: [
         ['id', 'bigint', 'pk'], ['product_id', 'bigint', 'fk'], ['marketplace_id', 'bigint', 'fk'],
-        ['external_id', 'varchar', 'uk'], ['external_article', 'varchar'] ],
+        ['external_id', 'varchar', 'uk'], ['external_article', 'varchar'], ['price', 'bigint'], ['price_updated_at', 'timestamp'] ],
         note: 'external_id: SKU Ozon / nmID WB, уникален в площадке' },
     { id: 'marketplaces', group: 'catalog', col: 3, row: 0, title: 'Площадки', cols: [
-        ['id', 'bigint', 'pk'], ['code', 'varchar', 'uk'], ['name', 'varchar'] ], note: 'ozon, wb' },
+        ['id', 'bigint', 'pk'], ['code', 'varchar', 'uk'], ['name', 'varchar'], ['target_margin', 'decimal'], ['min_margin', 'decimal'],
+        ['commission_rate', 'decimal'], ['advertising_rate', 'decimal'], ['logistics_per_unit', 'bigint'], ['price_rounding', 'int'] ],
+        note: 'настройки цен по умолчанию для площадки' },
     { id: 'marketplace_sync_runs', group: 'sync', col: 4, row: 0, title: 'Журнал загрузок', cols: [
         ['id', 'bigint', 'pk'], ['marketplace_id', 'bigint', 'fk'], ['period_from', 'date'], ['period_to', 'date'],
         ['status', 'varchar'], ['received / created', 'int'], ['updated / skipped', 'int'], ['error', 'text'],
@@ -71,6 +74,15 @@ const tables = [
         ['id', 'bigint', 'pk'], ['sale_id', 'bigint', 'fk'], ['product_id', 'bigint', 'fk'], ['marketplace_id', 'bigint', 'fk'],
         ['incurred_at', 'date'], ['type', 'varchar'], ['amount', 'bigint'], ['source', 'manual / api'], ['external_id', 'varchar', 'uk'] ],
         note: 'type: commission, logistics, advertising, other; sale_id = null - хранение, штрафы' },
+    { id: 'pricing_rules', group: 'pricing', col: 3, row: 1, title: 'Индивидуальный расчёт цены', cols: [
+        ['id', 'bigint', 'pk'], ['product_id', 'bigint', 'fk'], ['marketplace_id', 'bigint', 'fk'], ['mode', 'margin / price'],
+        ['target_margin', 'decimal'], ['fixed_price', 'bigint'], ['commission_rate', 'decimal'], ['advertising_rate', 'decimal'],
+        ['logistics_per_unit', 'bigint'], ['other_per_unit', 'bigint'] ],
+        note: 'пустая ставка - берётся из истории продаж' },
+    { id: 'price_changes', group: 'pricing', col: 3, row: 1, below: 'pricing_rules', title: 'Журнал изменения цен', cols: [
+        ['id', 'bigint', 'pk'], ['product_id', 'bigint', 'fk'], ['marketplace_id', 'bigint', 'fk'], ['old_price', 'bigint'],
+        ['new_price', 'bigint'], ['margin', 'decimal'], ['source', 'varchar'], ['exported_at', 'timestamp'] ],
+        note: 'exported_at = null - цена в очереди на выгрузку в площадку' },
     { id: 'marketplace_operations', group: 'sync', col: 4, row: 1, title: 'Сырые операции площадок', cols: [
         ['id', 'bigint', 'pk'], ['marketplace_id', 'bigint', 'fk'], ['sync_run_id', 'bigint', 'fk'], ['external_id', 'varchar', 'uk'],
         ['type', 'varchar'], ['operation_date', 'date'], ['payload', 'json'], ['payload_hash', 'char(64)'], ['processed_at', 'timestamp'] ],
@@ -92,6 +104,10 @@ const edges = [
     ['marketplace_sync_runs.marketplace_id', 'marketplaces.id'],
     ['marketplace_operations.marketplace_id', 'marketplaces.id'],
     ['marketplace_operations.sync_run_id', 'marketplace_sync_runs.id', 'right'],
+    ['pricing_rules.product_id', 'products.id'],
+    ['pricing_rules.marketplace_id', 'marketplaces.id', 'right'],
+    ['price_changes.product_id', 'products.id'],
+    ['price_changes.marketplace_id', 'marketplaces.id', 'right'],
 ];
 
 const W = 260, GAP = 130, LEFT = 90, TOP = 110, ROW_GAP = 130;
@@ -115,7 +131,11 @@ for (const t of tables) {
 
 const row0Bottom = Math.max(...tables.filter(t => t.row === 0).map(t => { t.el.style.top = TOP + 'px'; return TOP + t.el.offsetHeight; }));
 const row1Top = row0Bottom + ROW_GAP;
-tables.filter(t => t.row === 1).forEach(t => t.el.style.top = (row1Top + (t.dy || 0)) + 'px');
+tables.filter(t => t.row === 1 && !t.below).forEach(t => t.el.style.top = (row1Top + (t.dy || 0)) + 'px');
+tables.filter(t => t.below).forEach(t => {
+    const above = tables.find(x => x.id === t.below).el;
+    t.el.style.top = (above.offsetTop + above.offsetHeight + 50) + 'px';
+});
 const height = Math.max(...tables.map(t => t.el.offsetTop + t.el.offsetHeight)) + 50;
 canvas.style.height = height + 'px';
 const svg = document.getElementById('lines');

@@ -16,6 +16,7 @@
             <a href="{{ route('details', $q) }}" @class(['active' => request()->routeIs('details')])>Детализация</a>
             <a href="{{ route('stock') }}" @class(['active' => request()->routeIs('stock')])>Остатки</a>
             <a href="{{ route('operations', $q) }}" @class(['active' => request()->routeIs('operations')])>Операции</a>
+            <a href="{{ route('pricing.index') }}" @class(['active' => request()->routeIs('pricing.*')])>Цены</a>
         </nav>
     </div>
 </header>
