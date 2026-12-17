@@ -6,6 +6,7 @@ use App\Integrations\Marketplaces\MarketplaceImporter;
 use App\Integrations\Marketplaces\Wildberries\WildberriesFixtureClient;
 use App\Models\Expense;
 use App\Models\Sale;
+use App\Models\SaleReturn;
 use Carbon\CarbonImmutable;
 use Database\Seeders\TestDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -37,13 +38,17 @@ class MarketplaceImportTest extends TestCase
         $this->import();
         $run = $this->import();
 
-        $this->assertSame([3, 0, 0], [$run->received, $run->created, $run->updated]);
+        $this->assertSame([5, 0, 0], [$run->received, $run->created, $run->updated]);
         $this->assertSame(1, Sale::where('source', 'api')->count());
-        $this->assertSame(3, Expense::where('source', 'api')->count());
+        $this->assertSame(4, Expense::where('source', 'api')->count());
+        $this->assertSame(1, SaleReturn::where('source', 'api')->count());
 
         $sale = Sale::where('source', 'api')->first();
         $this->assertSame(1000_00, (int) $sale->allocations()->sum('total_cost'));
-        $this->assertSame(176_00 + 55_00, (int) $sale->expenses()->sum('amount'));
+        $this->assertSame(176_00 + 55_00 + 55_00, (int) $sale->expenses()->sum('amount'));
+
+        // Покупатель вернул товар: единица снова на складе, по своей партии.
+        $this->assertSame(1000_00, (int) $sale->returns()->first()->allocations()->sum('total_cost'));
 
         // Площадка пересчитала комиссию по уже загруженной продаже.
         $rows = json_decode(file_get_contents($this->fixture), true);
@@ -54,7 +59,7 @@ class MarketplaceImportTest extends TestCase
 
         $this->assertSame([0, 1], [$run->created, $run->updated]);
         $this->assertSame(200_00, Expense::where('external_id', '9100001:commission')->value('amount'));
-        $this->assertSame(3, Expense::where('source', 'api')->count());
+        $this->assertSame(4, Expense::where('source', 'api')->count());
     }
 
     private function import()

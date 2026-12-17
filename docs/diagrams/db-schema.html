@@ -64,16 +64,24 @@ const tables = [
         ['started_at', 'timestamp'], ['finished_at', 'timestamp'] ] },
 
     { id: 'fifo_allocations', group: 'fifo', col: 0, row: 1, title: 'Списания FIFO', cols: [
-        ['id', 'bigint', 'pk'], ['sale_id', 'bigint', 'fk'], ['purchase_id', 'bigint', 'fk'], ['quantity', 'int'],
+        ['id', 'bigint', 'pk'], ['sale_id', 'bigint', 'fk'], ['purchase_id', 'bigint', 'fk'], ['return_id', 'bigint', 'fk'], ['quantity', 'int'],
         ['unit_cost', 'bigint'], ['total_cost', 'bigint'] ],
-        note: 'пересобирается по товару при любом изменении; purchase_id = null - не хватило остатка' },
+        note: 'пересобирается по товару при любом изменении; return_id - единицы, вернувшиеся в партию' },
+    { id: 'operation_changes', group: 'ops', col: 0, row: 1, below: 'fifo_allocations', title: 'Журнал правок операций', cols: [
+        ['id', 'bigint', 'pk'], ['entity', 'purchase / sale / return'], ['entity_id', 'bigint'], ['product_id', 'bigint', 'fk'],
+        ['action', 'updated / deleted'], ['before', 'json'], ['after', 'json'], ['reason', 'varchar'] ],
+        note: 'что было, что стало и почему' },
     { id: 'sales', group: 'ops', col: 1, row: 1, title: 'Продажи', cols: [
         ['id', 'bigint', 'pk'], ['product_id', 'bigint', 'fk'], ['marketplace_id', 'bigint', 'fk'], ['sold_at', 'date'],
         ['quantity', 'int'], ['unit_price', 'bigint'], ['source', 'manual / api'], ['external_id', 'varchar', 'uk'] ] },
     { id: 'expenses', group: 'ops', col: 2, row: 1, dy: 70, title: 'Расходы', cols: [
-        ['id', 'bigint', 'pk'], ['sale_id', 'bigint', 'fk'], ['product_id', 'bigint', 'fk'], ['marketplace_id', 'bigint', 'fk'],
+        ['id', 'bigint', 'pk'], ['sale_id', 'bigint', 'fk'], ['return_id', 'bigint', 'fk'], ['product_id', 'bigint', 'fk'], ['marketplace_id', 'bigint', 'fk'],
         ['incurred_at', 'date'], ['type', 'varchar'], ['amount', 'bigint'], ['source', 'manual / api'], ['external_id', 'varchar', 'uk'] ],
         note: 'type: commission, logistics, advertising, other; sale_id = null - хранение, штрафы' },
+    { id: 'returns', group: 'ops', col: 2, row: 1, below: 'expenses', title: 'Возвраты', cols: [
+        ['id', 'bigint', 'pk'], ['sale_id', 'bigint', 'fk'], ['product_id', 'bigint', 'fk'], ['marketplace_id', 'bigint', 'fk'],
+        ['returned_at', 'date'], ['quantity', 'int'], ['restocked', 'bool'], ['reason', 'varchar'], ['source', 'manual / api'], ['external_id', 'varchar', 'uk'] ],
+        note: 'restocked = false - брак или утерян, себестоимость остаётся убытком' },
     { id: 'pricing_rules', group: 'pricing', col: 3, row: 1, title: 'Индивидуальный расчёт цены', cols: [
         ['id', 'bigint', 'pk'], ['product_id', 'bigint', 'fk'], ['marketplace_id', 'bigint', 'fk'], ['mode', 'margin / price'],
         ['target_margin', 'decimal'], ['fixed_price', 'bigint'], ['commission_rate', 'decimal'], ['advertising_rate', 'decimal'],
@@ -104,6 +112,12 @@ const edges = [
     ['marketplace_sync_runs.marketplace_id', 'marketplaces.id'],
     ['marketplace_operations.marketplace_id', 'marketplaces.id'],
     ['marketplace_operations.sync_run_id', 'marketplace_sync_runs.id', 'right'],
+    ['returns.sale_id', 'sales.id'],
+    ['returns.product_id', 'products.id'],
+    ['returns.marketplace_id', 'marketplaces.id'],
+    ['fifo_allocations.return_id', 'returns.id'],
+    ['expenses.return_id', 'returns.id', 'right'],
+    ['operation_changes.product_id', 'products.id'],
     ['pricing_rules.product_id', 'products.id'],
     ['pricing_rules.marketplace_id', 'marketplaces.id', 'right'],
     ['price_changes.product_id', 'products.id'],

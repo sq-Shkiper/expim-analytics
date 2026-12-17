@@ -50,7 +50,7 @@
 
     <div id="ozon" class="box src" style="left:45px;top:145px;width:220px;height:62px"><b>Ozon Seller API</b><span>финансовые операции</span></div>
     <div id="wb" class="box src" style="left:45px;top:222px;width:220px;height:62px"><b>Wildberries API</b><span>отчёт о реализации</span></div>
-    <div id="manual" class="box src" style="left:45px;top:330px;width:220px;height:78px"><b>Ручной ввод</b><span>страница «Операции»: поступления, продажи с расходами</span></div>
+    <div id="manual" class="box src" style="left:45px;top:330px;width:220px;height:78px"><b>Ручной ввод</b><span>«Операции»: поступления, продажи, возвраты, исправления</span></div>
     <div id="ym" class="box future" style="left:45px;top:440px;width:220px;height:50px"><b>Яндекс Маркет, свой сайт</b></div>
     <div id="onec" class="box future" style="left:45px;top:505px;width:220px;height:50px"><b>1С / МойСклад</b></div>
     <div id="suppl" class="box future" style="left:45px;top:570px;width:220px;height:62px"><b>Поставщики</b><span>прайсы, накладные</span></div>
@@ -58,13 +58,13 @@
     <div id="client" class="box int" style="left:335px;top:145px;width:250px;height:76px"><b>MarketplaceClient</b><span>Ozon / WB, в прототипе - имитация API из JSON</span></div>
     <div id="raw" class="box int" style="left:335px;top:245px;width:250px;height:70px"><b>Сырые операции</b><span><code>marketplace_operations</code> + хэш</span></div>
     <div id="importer" class="box int" style="left:335px;top:340px;width:250px;height:86px"><b>MarketplaceImporter</b><span>upsert по внешнему ID, правки задним числом, журнал загрузок</span></div>
-    <div id="opservice" class="box int" style="left:335px;top:470px;width:250px;height:76px"><b>OperationService</b><span>ввод операций, проверка остатка на дату</span></div>
+    <div id="opservice" class="box int" style="left:335px;top:470px;width:250px;height:76px"><b>OperationService</b><span>ввод, возвраты, правка задним числом с проверкой остатка</span></div>
     <div id="cron" class="box int" style="left:335px;top:570px;width:250px;height:62px"><b>marketplaces:sync</b><span>запуск по расписанию, окно 30 дней</span></div>
 
     <div id="catalog" class="box core" style="left:655px;top:145px;width:270px;height:70px"><b>Каталог</b><span><code>products</code>, <code>product_marketplace</code></span></div>
-    <div id="operations" class="box core" style="left:655px;top:245px;width:270px;height:86px"><b>Учётные операции</b><span><code>purchases</code>, <code>sales</code>, <code>expenses</code></span></div>
+    <div id="operations" class="box core" style="left:655px;top:245px;width:270px;height:86px"><b>Учётные операции</b><span><code>purchases</code>, <code>sales</code>, <code>returns</code>, <code>expenses</code>, журнал правок</span></div>
     <div id="event" class="box event" style="left:655px;top:365px;width:270px;height:62px"><b>Событие InventoryChanged</b><span>изменились операции товара</span></div>
-    <div id="fifo" class="box core" style="left:655px;top:460px;width:270px;height:86px"><b>FIFO</b><span><code>FifoCalculator</code> → <code>fifo_allocations</code>, полный пересчёт по товару</span></div>
+    <div id="fifo" class="box core" style="left:655px;top:460px;width:270px;height:86px"><b>FIFO</b><span><code>FifoCalculator</code> → <code>fifo_allocations</code>, возвраты обратно в партию</span></div>
 
     <div id="profit" class="box rep" style="left:995px;top:245px;width:230px;height:86px"><b>ProfitReport</b><span>SQL: выручка, себестоимость, расходы по товару × площадке</span></div>
     <div id="stock" class="box rep" style="left:995px;top:420px;width:230px;height:70px"><b>StockReport</b><span>SQL: остатки по партиям на дату</span></div>
@@ -72,7 +72,7 @@
     <div id="p-dash" class="box ui" style="left:1295px;top:145px;width:240px;height:62px"><b>Сводка</b><span>KPI, товары, площадки, расходы</span></div>
     <div id="p-details" class="box ui" style="left:1295px;top:230px;width:240px;height:62px"><b>Детализация</b><span>показатель → операции → партии</span></div>
     <div id="p-stock" class="box ui" style="left:1295px;top:420px;width:240px;height:62px"><b>Остатки</b><span>партии и цены закупки</span></div>
-    <div id="p-ops" class="box ui" style="left:1295px;top:500px;width:240px;height:62px"><b>Операции</b><span>списки и формы ввода</span></div>
+    <div id="p-ops" class="box ui" style="left:1295px;top:500px;width:240px;height:62px"><b>Операции</b><span>ввод, возвраты, правки, журнал</span></div>
     <div id="p-prices" class="box ui" style="left:1295px;top:580px;width:240px;height:62px"><b>Цены</b><span>калькулятор, массовое изменение</span></div>
     <div id="pricing" class="box rep" style="left:995px;top:540px;width:230px;height:102px;--c:#0e8f9a"><b>PricingService</b><span>цена от маржи и маржа от цены, правила товара, массовое изменение, журнал цен</span></div>
 
@@ -81,7 +81,7 @@
     <div id="port-read" class="box port" style="left:995px;top:690px;width:230px;height:52px"><b>Чтение отчётов</b><span>SQL / внутренний API</span></div>
 
     <div id="m-purchase" class="box future" style="left:45px;top:795px;width:200px;height:82px"><b>Закупки и поставщики</b><span>заказы поставщикам, приход партий</span></div>
-    <div id="m-returns" class="box future" style="left:260px;top:795px;width:200px;height:82px"><b>Возвраты</b><span>товар обратно в партию, обратная логистика</span></div>
+    <div id="m-returns" class="box future" style="left:260px;top:795px;width:200px;height:82px"><b>Закрытие периода</b><span>после сдачи отчёта правки только корректировками</span></div>
     <div id="m-warehouse" class="box future" style="left:475px;top:795px;width:200px;height:82px"><b>Склад и остатки FBO</b><span>склады площадок, товар в пути</span></div>
     <div id="m-notify" class="box future" style="left:690px;top:795px;width:200px;height:82px"><b>Уведомления</b><span>Telegram: товар заканчивается, нет себестоимости</span></div>
     <div id="m-pricing" class="box future" style="left:905px;top:795px;width:200px;height:82px"><b>Выгрузка цен</b><span>журнал цен → API площадок, репрайсер по конкурентам</span></div>

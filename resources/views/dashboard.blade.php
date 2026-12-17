@@ -8,7 +8,7 @@
     <div class="page-head">
         <div>
             <h1>Сводка</h1>
-            <p class="muted">{{ $period->label() }} · продано {{ $total->units }} шт.</p>
+            <p class="muted">{{ $period->label() }} · продано {{ $total->units }} шт.{{ $total->returned_units ? ', возвращено '.$total->returned_units.' шт.' : '' }}</p>
         </div>
         @include('partials.period')
     </div>
@@ -24,6 +24,9 @@
         <a class="kpi" href="{{ route('details', $q + ['metric' => 'revenue']) }}">
             <span class="kpi__label">Выручка</span>
             <span class="kpi__value">@rub($total->revenue)</span>
+            @if ($total->returns_amount)
+                <span class="kpi__hint">возвраты −@rub($total->returns_amount) · {{ $total->returned_units }} шт.</span>
+            @endif
         </a>
         <a class="kpi" href="{{ route('details', $q + ['metric' => 'cogs']) }}">
             <span class="kpi__label">Себестоимость (FIFO)</span>

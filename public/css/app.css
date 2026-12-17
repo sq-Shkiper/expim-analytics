@@ -133,6 +133,8 @@ input, select {
 .form { display: flex; flex-direction: column; gap: 10px; }
 .form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); flex: 1; min-width: 0; }
 .form input, .form select { width: 100%; min-width: 0; }
+.form > label { flex: 0 0 auto; }
+.grid-2 > form.card { align-self: start; }
 .form__row { display: flex; gap: 10px; }
 .form .btn { align-self: flex-start; }
 

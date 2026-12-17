@@ -109,6 +109,25 @@ class ReturnsAndCorrectionsTest extends TestCase
         $this->assertSame('deleted', OperationChange::sole()->action);
     }
 
+    public function test_forms_require_reason_for_corrections(): void
+    {
+        $sale = $this->sale('2026-12-06');
+
+        $this->post(route('returns.store'), ['sale_id' => $sale->id, 'date' => '2026-12-08', 'quantity' => 1, 'condition' => 'lost', 'reason' => 'не дошёл до покупателя'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Утерян: не дошёл до покупателя', $sale->returns()->value('reason'));
+
+        $edit = ['marketplace_id' => $sale->marketplace_id, 'date' => '2026-12-06', 'quantity' => 1, 'unit_price' => '1450', 'expenses' => ['commission' => '145']];
+
+        $this->put(route('operations.update', ['sale', $sale->id]), $edit)->assertSessionHasErrors('change_reason');
+        $this->assertSame(1500_00, $sale->fresh()->unit_price);
+
+        $this->put(route('operations.update', ['sale', $sale->id]), $edit + ['change_reason' => 'Площадка изменила цену продажи'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(1450_00, $sale->fresh()->unit_price);
+        $this->assertSame(['Цена' => [1500_00, 1450_00], 'Комиссия' => [150_00, 145_00], 'Логистика' => [50_00, null], 'Реклама' => [100_00, null]], OperationChange::sole()->diff());
+    }
+
     private function december(): ProfitRow
     {
         $report = app(ProfitReport::class);

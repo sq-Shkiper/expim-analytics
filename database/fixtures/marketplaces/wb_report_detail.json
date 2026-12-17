@@ -43,5 +43,36 @@
         "ppvz_for_pay": 0,
         "delivery_rub": 0,
         "storage_fee": 30
+    },
+    {
+        "realizationreport_id": 500101,
+        "rrd_id": 9100004,
+        "rr_dt": "2026-12-15",
+        "sale_dt": "2026-12-15T12:40:00",
+        "srid": "wb-1f2e3d-0001",
+        "nm_id": 254000101,
+        "sa_name": "A-001",
+        "doc_type_name": "Возврат",
+        "supplier_oper_name": "Возврат",
+        "quantity": 1,
+        "retail_price_withdisc_rub": 1600,
+        "ppvz_for_pay": 1424,
+        "delivery_rub": 0,
+        "storage_fee": 0
+    },
+    {
+        "realizationreport_id": 500101,
+        "rrd_id": 9100005,
+        "rr_dt": "2026-12-15",
+        "srid": "wb-1f2e3d-0001",
+        "nm_id": 254000101,
+        "sa_name": "A-001",
+        "doc_type_name": "",
+        "supplier_oper_name": "Логистика",
+        "quantity": 0,
+        "retail_price_withdisc_rub": 0,
+        "ppvz_for_pay": 0,
+        "delivery_rub": 55,
+        "storage_fee": 0
     }
 ]

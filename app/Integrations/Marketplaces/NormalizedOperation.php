@@ -34,6 +34,16 @@ final class NormalizedOperation
         return new self('expense', $externalId, $date, $productExternalId, 0, $amount, $type, $saleExternalId);
     }
 
+    public static function refund(string $externalId, string $date, string $productExternalId, int $quantity, string $saleExternalId): self
+    {
+        return new self('return', $externalId, $date, $productExternalId, $quantity, 0, null, $saleExternalId);
+    }
+
+    public function isReturn(): bool
+    {
+        return $this->kind === 'return';
+    }
+
     public function isSale(): bool
     {
         return $this->kind === 'sale';

@@ -41,7 +41,11 @@
     </form>
 
     <section class="formula card">
-        <div @class(['formula__item', 'hl' => $metric === 'revenue'])><span>Выручка</span><b>@rub($total->revenue)</b></div>
+        <div @class(['formula__item', 'hl' => $metric === 'revenue'])>
+            <span>Выручка{{ $total->returns_amount ? ' за вычетом возвратов' : '' }}</span>
+            <b>@rub($total->revenue)</b>
+            @if ($total->returns_amount)<span>продажи @rub($total->grossRevenue()) − возвраты @rub($total->returns_amount)</span>@endif
+        </div>
         <div class="formula__op">−</div>
         <div @class(['formula__item', 'hl' => $metric === 'cogs'])><span>Себестоимость FIFO</span><b>@rub($total->cogs)</b></div>
         <div class="formula__op">−</div>
@@ -108,6 +112,57 @@
             </table>
         @endif
     </section>
+
+    @if ($returns->isNotEmpty())
+        <section class="card">
+            <h2>Возвраты за период</h2>
+            <table class="table table--detail">
+                <thead>
+                <tr>
+                    <th>Дата</th><th>Товар</th><th>Площадка</th>
+                    <th @class(['num', 'hl' => $metric === 'revenue'])>Выручка</th>
+                    <th @class(['hl' => $metric === 'cogs'])>Себестоимость</th>
+                    <th @class(['hl' => $metric === 'expenses'])>Расходы</th>
+                    <th @class(['num', 'hl' => $metric === 'profit'])>Влияние на прибыль</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach ($returns as $r)
+                    @php
+                        $restored = $r->allocations->sum('total_cost');
+                        $rexp = $r->expenses->sum('amount');
+                        $effect = -$r->refund() + $restored - $rexp;
+                    @endphp
+                    <tr>
+                        <td class="nowrap">{{ $r->returned_at->format('d.m.Y') }}</td>
+                        <td>{{ $r->product->name }}</td>
+                        <td>{{ $r->marketplace->name }}@if ($r->source !== 'manual') <span class="tag">API</span>@endif</td>
+                        <td class="num">
+                            <b class="neg">−@rub($r->refund())</b>
+                            <div class="sub">{{ $r->quantity }} × @rub($r->sale->unit_price), продажа от {{ $r->sale->sold_at->format('d.m') }}</div>
+                        </td>
+                        <td>
+                            @if ($r->restocked)
+                                <b>−@rub($restored)</b>
+                                @foreach ($r->allocations as $a)
+                                    <div class="sub">{{ $a->quantity }} × @rub($a->unit_cost) обратно в партию{{ $a->purchase ? ' от '.$a->purchase->received_at->format('d.m') : '' }}</div>
+                                @endforeach
+                            @else
+                                <b>0 ₽</b>
+                                <div class="sub neg">{{ $r->reason ?: 'Списан' }}. Себестоимость остаётся убытком</div>
+                            @endif
+                        </td>
+                        <td>
+                            <b>@rub($rexp)</b>
+                            @if ($rexp)<div class="sub">обратная логистика</div>@endif
+                        </td>
+                        <td @class(['num strong', 'neg' => $effect < 0])>@rub($effect)</td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+        </section>
+    @endif
 
     @if ($looseExpenses->isNotEmpty())
         <section class="card">

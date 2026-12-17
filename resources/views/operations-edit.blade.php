@@ -87,7 +87,7 @@
                 <label>Причина возврата <input type="text" name="reason" maxlength="200" value="{{ old('reason', $model->reason) }}"></label>
             @endif
 
-            <label>Причина изменения <span class="neg">*</span>
+            <label><span>Причина изменения <span class="neg">*</span></span>
                 <input type="text" name="change_reason" maxlength="255" value="{{ old('change_reason') }}" required
                        placeholder="например: площадка пересчитала комиссию, ошибка в накладной">
             </label>
@@ -109,7 +109,7 @@
                     @endif
                     Удалённая операция остаётся в журнале изменений.
                 </p>
-                <label>Причина удаления <span class="neg">*</span>
+                <label><span>Причина удаления <span class="neg">*</span></span>
                     <input type="text" name="delete_reason" maxlength="255" required placeholder="например: внесено дважды">
                 </label>
                 <button class="btn btn--danger" type="submit">Удалить</button>

@@ -63,6 +63,10 @@ class WildberriesFixtureClient implements MarketplaceClient
                 NormalizedOperation::expense("{$id}:commission", $date, $nmId, ExpenseType::Commission,
                     Money::toKopecks($raw['retail_price_withdisc_rub']) - Money::toKopecks($raw['ppvz_for_pay']), $srid),
             ],
+            // Возврат покупателем приходит на склад WB, поэтому товар снова доступен к продаже.
+            'Возврат' => [
+                NormalizedOperation::refund($id, $date, $nmId, $raw['quantity'], $srid),
+            ],
             'Логистика' => [
                 NormalizedOperation::expense($id, $date, $nmId, ExpenseType::Logistics, Money::toKopecks($raw['delivery_rub']), $srid),
             ],

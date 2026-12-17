@@ -9,6 +9,7 @@ use App\Models\MarketplaceOperation;
 use App\Models\MarketplaceSyncRun;
 use App\Models\ProductMarketplace;
 use App\Models\Sale;
+use App\Models\SaleReturn;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -106,8 +107,8 @@ class MarketplaceImporter
         $affected = [];
         $unknown = [];
 
-        // Сначала продажи, потом расходы: строка логистики WB может прийти раньше строки продажи.
-        foreach ($normalized->sortByDesc(fn (NormalizedOperation $n) => $n->isSale()) as $item) {
+        // Сначала продажи, потом возвраты и расходы: строка логистики WB может прийти раньше строки продажи.
+        foreach ($normalized->sortBy(fn (NormalizedOperation $n) => $n->isSale() ? 0 : 1) as $item) {
             $productId = $products[$item->productExternalId] ?? null;
 
             if ($productId === null) {
@@ -123,6 +124,27 @@ class MarketplaceImporter
                 Sale::updateOrCreate(
                     ['marketplace_id' => $marketplace->id, 'external_id' => $item->externalId],
                     ['product_id' => $productId, 'sold_at' => $item->date, 'quantity' => $item->quantity, 'unit_price' => $item->amount, 'source' => 'api'],
+                );
+
+                continue;
+            }
+
+            if ($item->isReturn()) {
+                $saleId = Sale::where('marketplace_id', $marketplace->id)->where('external_id', $item->saleExternalId)->value('id');
+
+                if ($saleId === null) {
+                    $unknown['продажа '.$item->saleExternalId] = true;
+                    $run->skipped++;
+
+                    continue;
+                }
+
+                SaleReturn::updateOrCreate(
+                    ['marketplace_id' => $marketplace->id, 'external_id' => $item->externalId],
+                    [
+                        'sale_id' => $saleId, 'product_id' => $productId, 'returned_at' => $item->date,
+                        'quantity' => $item->quantity, 'restocked' => true, 'reason' => 'Возврат покупателем', 'source' => 'api',
+                    ],
                 );
 
                 continue;
@@ -144,7 +166,7 @@ class MarketplaceImporter
         }
 
         if ($unknown !== []) {
-            $run->error = 'Нет сопоставления с товаром для ID площадки: '.implode(', ', array_keys($unknown));
+            $run->error = 'Не найдено в системе: '.implode(', ', array_keys($unknown));
         }
 
         MarketplaceOperation::whereIn('id', array_map(fn ($op) => $op->id, $operations))->update(['processed_at' => now()]);

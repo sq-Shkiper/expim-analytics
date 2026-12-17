@@ -9,6 +9,7 @@ use App\Models\Expense;
 use App\Models\Marketplace;
 use App\Models\Product;
 use App\Models\Sale;
+use App\Models\SaleReturn;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -33,8 +34,16 @@ class DetailController extends Controller
             ->tap($scope)
             ->where('sold_at', '>=', $period->fromDate())
             ->where('sold_at', '<', $period->untilDate())
-            ->with(['product', 'marketplace', 'allocations.purchase', 'expenses'])
+            ->with(['product', 'marketplace', 'allocations.purchase', 'expenses' => fn ($q) => $q->whereNull('return_id')])
             ->orderBy('sold_at')->orderBy('id')
+            ->get();
+
+        $returns = SaleReturn::query()
+            ->tap($scope)
+            ->where('returned_at', '>=', $period->fromDate())
+            ->where('returned_at', '<', $period->untilDate())
+            ->with(['product', 'marketplace', 'sale', 'allocations.purchase', 'expenses'])
+            ->orderBy('returned_at')->orderBy('id')
             ->get();
 
         // Расходы попадают в период по своей дате, поэтому могут относиться к продаже вне периода
@@ -43,7 +52,7 @@ class DetailController extends Controller
             ->tap($scope)
             ->where('incurred_at', '>=', $period->fromDate())
             ->where('incurred_at', '<', $period->untilDate())
-            ->whereNotIn('id', $sales->flatMap->expenses->pluck('id'))
+            ->whereNotIn('id', $sales->flatMap->expenses->pluck('id')->merge($returns->flatMap->expenses->pluck('id')))
             ->with(['product', 'marketplace', 'sale'])
             ->orderBy('incurred_at')
             ->get();
@@ -60,6 +69,7 @@ class DetailController extends Controller
             'products' => Product::orderBy('name')->get(),
             'marketplaces' => Marketplace::orderBy('name')->get(),
             'sales' => $sales,
+            'returns' => $returns,
             'looseExpenses' => $looseExpenses,
             'total' => $report->total($rows),
             'expenseTypes' => ExpenseType::cases(),
