@@ -101,36 +101,34 @@
         @endif
     </form>
 
-    <div class="grid-2">
-        <section class="card">
-            <h2>Настройки площадок</h2>
-            <p class="muted small">Действуют для товаров без индивидуального расчёта. Ставки отсюда берутся, только если у товара ещё нет продаж на площадке.</p>
-            @foreach ($marketplaces as $mp)
-                <form method="post" action="{{ route('pricing.marketplace', $mp) }}" class="form mp-settings">
-                    @csrf
-                    <b>{{ $mp->name }}</b>
-                    <div class="form__row">
-                        <label>Целевая маржа, %<input type="number" step="0.5" name="target_margin" value="{{ $mp->target_margin }}"></label>
-                        <label>Минимальная, %<input type="number" step="0.5" name="min_margin" value="{{ $mp->min_margin }}"></label>
-                        <label>Комиссия, %<input type="number" step="0.1" name="commission_rate" value="{{ $mp->commission_rate }}"></label>
-                        <label>Реклама, %<input type="number" step="0.1" name="advertising_rate" value="{{ $mp->advertising_rate }}"></label>
-                        <label>Логистика, ₽<input type="number" step="1" name="logistics_per_unit" value="{{ $mp->logistics_per_unit / 100 }}"></label>
-                        <label>Округление
-                            <select name="price_rounding">
-                                @foreach ([1, 10, 50, 100] as $r)
-                                    <option value="{{ $r }}" @selected($mp->price_rounding === $r)>до {{ $r }} ₽</option>
-                                @endforeach
-                            </select>
-                        </label>
-                        <button class="btn btn--ghost" type="submit">Сохранить</button>
-                    </div>
-                </form>
-            @endforeach
-        </section>
+    <section class="card">
+        <h2>Настройки площадок</h2>
+        <p class="muted small">Действуют для товаров без индивидуального расчёта. Ставки отсюда берутся, только если у товара ещё нет продаж на площадке.</p>
+        @foreach ($marketplaces as $mp)
+            <form method="post" action="{{ route('pricing.marketplace', $mp) }}" class="form mp-settings">
+                @csrf
+                <b>{{ $mp->name }}</b>
+                <div class="form__row">
+                    <label>Целевая маржа, %<input type="number" step="0.5" name="target_margin" value="{{ $mp->target_margin }}"></label>
+                    <label>Минимальная, %<input type="number" step="0.5" name="min_margin" value="{{ $mp->min_margin }}"></label>
+                    <label>Комиссия, %<input type="number" step="0.1" name="commission_rate" value="{{ $mp->commission_rate }}"></label>
+                    <label>Реклама, %<input type="number" step="0.1" name="advertising_rate" value="{{ $mp->advertising_rate }}"></label>
+                    <label>Логистика, ₽<input type="number" step="1" name="logistics_per_unit" value="{{ $mp->logistics_per_unit / 100 }}"></label>
+                    <label>Округление
+                        <select name="price_rounding">
+                            @foreach ([1, 10, 50, 100] as $r)
+                                <option value="{{ $r }}" @selected($mp->price_rounding === $r)>до {{ $r }} ₽</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <button class="btn btn--ghost" type="submit">Сохранить</button>
+                </div>
+            </form>
+        @endforeach
+    </section>
 
-        <section class="card">
-            <h2>Последние изменения цен</h2>
-            @include('pricing._changes', ['changes' => $changes, 'withProduct' => true])
-        </section>
-    </div>
+    <section class="card">
+        <h2>Последние изменения цен</h2>
+        @include('pricing._changes', ['changes' => $changes, 'withProduct' => true])
+    </section>
 @endsection

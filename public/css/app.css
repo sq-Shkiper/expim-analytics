@@ -153,7 +153,11 @@ h3 { font-size: 13px; margin: 6px 0 0; color: var(--muted); font-weight: 600; }
 
 .mp-settings { padding: 12px 0; border-top: 1px solid var(--line); }
 .mp-settings:first-of-type { border-top: 0; }
-.mp-settings .form__row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)) auto; align-items: end; }
+.mp-settings .form__row { display: grid; grid-template-columns: repeat(6, minmax(130px, 1fr)) auto; align-items: end; gap: 12px; }
+.mp-settings label { white-space: nowrap; }
+@media (max-width: 1000px) {
+    .mp-settings .form__row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 
 .calc { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 16px; align-items: start; }
 .calc > .card { margin-bottom: 0; }
