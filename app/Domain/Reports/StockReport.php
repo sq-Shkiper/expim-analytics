@@ -7,7 +7,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Остатки по партиям на дату: поступившее до даты минус списанное FIFO продажами до даты.
+ * Остатки по партиям на дату: поступившее до даты минус списанное FIFO продажами до даты
+ * плюс вернувшееся на склад по возвратам до даты.
  */
 class StockReport
 {
@@ -23,10 +24,14 @@ class StockReport
         FROM purchases pu
         JOIN products p ON p.id = pu.product_id
         LEFT JOIN (
-            SELECT fa.purchase_id, SUM(fa.quantity) AS quantity
+            SELECT
+                fa.purchase_id,
+                SUM(CASE WHEN fa.return_id IS NULL THEN fa.quantity ELSE -fa.quantity END) AS quantity
             FROM fifo_allocations fa
             JOIN sales s ON s.id = fa.sale_id
-            WHERE s.sold_at < ?
+            LEFT JOIN returns r ON r.id = fa.return_id
+            WHERE (fa.return_id IS NULL AND s.sold_at < ?)
+               OR (fa.return_id IS NOT NULL AND r.returned_at < ?)
             GROUP BY fa.purchase_id
         ) used ON used.purchase_id = pu.id
         WHERE pu.received_at < ?
@@ -41,7 +46,7 @@ class StockReport
     {
         $until = CarbonImmutable::parse($date)->addDay()->toDateString();
 
-        return collect(DB::select(self::SQL, [$until, $until]))->map(function (object $row) {
+        return collect(DB::select(self::SQL, [$until, $until, $until]))->map(function (object $row) {
             $row->remaining = (int) $row->remaining;
             $row->unit_cost = (int) $row->unit_cost;
             $row->value = $row->remaining * $row->unit_cost;

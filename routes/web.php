@@ -13,6 +13,13 @@ Route::get('/stock', StockController::class)->name('stock');
 Route::get('/operations', [OperationController::class, 'index'])->name('operations');
 Route::post('/purchases', [OperationController::class, 'storePurchase'])->name('purchases.store');
 Route::post('/sales', [OperationController::class, 'storeSale'])->name('sales.store');
+Route::post('/returns', [OperationController::class, 'storeReturn'])->name('returns.store');
+Route::prefix('operations/{entity}/{id}')->whereIn('entity', ['purchase', 'sale', 'return'])->whereNumber('id')
+    ->controller(OperationController::class)->group(function () {
+        Route::get('/edit', 'edit')->name('operations.edit');
+        Route::put('/', 'update')->name('operations.update');
+        Route::delete('/', 'destroy')->name('operations.destroy');
+    });
 
 Route::prefix('pricing')->name('pricing.')->controller(PricingController::class)->group(function () {
     Route::get('/', 'index')->name('index');

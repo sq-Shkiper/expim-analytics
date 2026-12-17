@@ -194,3 +194,8 @@ h3 { font-size: 13px; margin: 6px 0 0; color: var(--muted); font-weight: 600; }
 @media (max-width: 1100px) {
     .calc { grid-template-columns: 1fr; }
 }
+
+.btn--danger { background: var(--neg); }
+.tag--neg { background: #fdecec; color: var(--neg); }
+.form__row--return .wide { flex: 3; }
+.grid-2 > div > .card:last-child { margin-bottom: 0; }

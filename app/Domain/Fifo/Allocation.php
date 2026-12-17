@@ -2,6 +2,9 @@
 
 namespace App\Domain\Fifo;
 
+/**
+ * Списание партии продажей, а при restockId - возврат единиц в партию.
+ */
 final class Allocation
 {
     public function __construct(
@@ -9,6 +12,7 @@ final class Allocation
         public readonly ?int $batchId,
         public readonly int $quantity,
         public readonly int $unitCost,
+        public readonly ?int $restockId = null,
     ) {
     }
 
@@ -19,6 +23,11 @@ final class Allocation
 
     public function isShortage(): bool
     {
-        return $this->batchId === null;
+        return $this->batchId === null && $this->restockId === null;
+    }
+
+    public function isRestock(): bool
+    {
+        return $this->restockId !== null;
     }
 }

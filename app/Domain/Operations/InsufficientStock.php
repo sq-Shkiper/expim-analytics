@@ -2,12 +2,10 @@
 
 namespace App\Domain\Operations;
 
-use RuntimeException;
-
-class InsufficientStock extends RuntimeException
+class InsufficientStock extends InvalidOperation
 {
     public function __construct(public readonly int $missing)
     {
-        parent::__construct("Не хватает остатка: {$missing} шт. Продажа задним числом оставила бы без себестоимости эту или более поздние продажи.");
+        parent::__construct("Не хватает остатка: {$missing} шт. После этого изменения эта или более поздние продажи остались бы без себестоимости.");
     }
 }

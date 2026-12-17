@@ -6,14 +6,16 @@ use Illuminate\Support\Collection;
 
 final class ProfitRow
 {
-    public const MONEY_FIELDS = ['revenue', 'cogs', 'commission', 'logistics', 'advertising', 'other'];
+    public const MONEY_FIELDS = ['revenue', 'returns_amount', 'cogs', 'commission', 'logistics', 'advertising', 'other'];
 
     public ?int $product_id = null;
     public ?string $product_name = null;
     public ?int $marketplace_id = null;
     public ?string $marketplace_name = null;
     public int $units = 0;
+    public int $returned_units = 0;
     public int $revenue = 0;
+    public int $returns_amount = 0;
     public int $cogs = 0;
     public int $commission = 0;
     public int $logistics = 0;
@@ -39,7 +41,7 @@ final class ProfitRow
     {
         $self = new self();
 
-        foreach ([...self::MONEY_FIELDS, 'units', 'shortage_units'] as $field) {
+        foreach ([...self::MONEY_FIELDS, 'units', 'returned_units', 'shortage_units'] as $field) {
             $self->{$field} = (int) $rows->sum($field);
         }
 
@@ -48,6 +50,11 @@ final class ProfitRow
         }
 
         return $self;
+    }
+
+    public function grossRevenue(): int
+    {
+        return $this->revenue + $this->returns_amount;
     }
 
     public function expenses(): int

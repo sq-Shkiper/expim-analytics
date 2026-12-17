@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Expense extends Model
 {
     protected $fillable = [
-        'sale_id', 'product_id', 'marketplace_id', 'incurred_at', 'type', 'amount', 'source', 'external_id',
+        'sale_id', 'return_id', 'product_id', 'marketplace_id', 'incurred_at', 'type', 'amount', 'source', 'external_id',
     ];
 
     protected $casts = [

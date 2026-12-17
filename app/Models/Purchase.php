@@ -23,6 +23,11 @@ class Purchase extends Model
 
     public function allocations(): HasMany
     {
-        return $this->hasMany(FifoAllocation::class);
+        return $this->hasMany(FifoAllocation::class)->whereNull('return_id');
+    }
+
+    public function restorations(): HasMany
+    {
+        return $this->hasMany(FifoAllocation::class)->whereNotNull('return_id');
     }
 }

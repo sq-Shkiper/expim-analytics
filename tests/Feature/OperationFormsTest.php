@@ -54,7 +54,7 @@ class OperationFormsTest extends TestCase
                 'product_id' => $productB, 'marketplace_id' => $ozon, 'date' => '2026-12-10', 'quantity' => 10, 'unit_price' => '1200',
             ])
             ->assertRedirect(route('operations'))
-            ->assertSessionHasErrors('quantity', null, 'sale');
+            ->assertSessionHasErrors('operation', null, 'sale');
 
         $this->assertDatabaseCount('sales', 3);
     }

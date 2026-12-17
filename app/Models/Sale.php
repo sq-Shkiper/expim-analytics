@@ -30,8 +30,18 @@ class Sale extends Model
 
     public function allocations(): HasMany
     {
-        return $this->hasMany(FifoAllocation::class);
+        return $this->hasMany(FifoAllocation::class)->whereNull('return_id');
     }
+    public function returns(): HasMany
+    {
+        return $this->hasMany(SaleReturn::class);
+    }
+
+    public function returnedQuantity(): int
+    {
+        return (int) $this->returns()->sum('quantity');
+    }
+
 
     public function expenses(): HasMany
     {

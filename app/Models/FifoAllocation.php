@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class FifoAllocation extends Model
 {
-    protected $fillable = ['sale_id', 'purchase_id', 'quantity', 'unit_cost', 'total_cost'];
+    protected $fillable = ['sale_id', 'purchase_id', 'return_id', 'quantity', 'unit_cost', 'total_cost'];
 
     protected $casts = [
         'quantity' => 'integer',
