@@ -1,59 +1,68 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# EXPIM - прототип управленческой аналитики
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Учёт поступлений и продаж на Ozon и Wildberries, себестоимость по FIFO, прибыль и маржинальность по товарам и площадкам,
+детализация каждого показателя до операций, остатки по партиям, импорт операций из имитации API площадок.
 
-## About Laravel
+Laravel 12, PHP 8.2+, MySQL или SQLite, Blade без сборки фронтенда.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Запуск
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate --seed
+php artisan serve
+```
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Открыть http://127.0.0.1:8000. По умолчанию используется SQLite. Для MySQL - указать `DB_CONNECTION=mysql` и параметры подключения в `.env`.
 
-## Learning Laravel
+Сидер загружает тестовые данные из задания (декабрь 2026). Если текущий месяц другой, на сводке выбрать «Всё время».
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+Ожидаемые итоги на тестовых данных: выручка 6 900 ₽, себестоимость 4 000 ₽, расходы 1 290 ₽, прибыль 1 610 ₽ (23,3%),
+в остатках 2 800 ₽.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Проверка на изменённых данных
 
-## Laravel Sponsors
+- **Операции** - добавить поступление или продажу (в том числе задним числом): FIFO и все показатели пересчитываются сразу.
+  Продажа сверх остатка с учётом более поздних продаж отклоняется.
+- **Импорт с площадок** (имитация API, файлы в `database/fixtures/marketplaces`):
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+  ```bash
+  php artisan marketplaces:sync --from=2026-12-01 --to=2026-12-31
+  ```
 
-### Premium Partners
+  Повторный запуск ничего не дублирует. Если изменить сумму в файле и запустить снова, операция обновится, а себестоимость пересчитается.
+- Вернуть исходные данные: `php artisan migrate:fresh --seed`.
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+## Тесты
 
-## Contributing
+```bash
+php artisan test
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+- `FifoCalculatorTest` - порядок списания партий, запрет списывать партию, поступившую позже продажи;
+- `ProfitCalculationTest` - итоги на данных задания, фильтр периода, продажа задним числом перераспределяет партии, запрет продажи сверх остатка;
+- `OperationFormsTest` - добавление операций через формы и пересчёт сводки;
+- `MarketplaceImportTest` - идемпотентный повторный импорт и правка операции площадкой задним числом.
 
-## Code of Conduct
+## Где что
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| | |
+|---|---|
+| Архитектура, схема БД, интеграции (задание 1) | `docs/architecture.md` |
+| SQL-запросы отчётности | `docs/reports.sql`, `app/Domain/Reports` |
+| Ответы на задание 3 | `docs/answers.md` |
+| FIFO | `app/Domain/Fifo` |
+| Ввод операций | `app/Domain/Operations` |
+| Интеграции с площадками | `app/Integrations/Marketplaces` |
 
-## Security Vulnerabilities
+## Что не сделано и порядок доработки
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+1. Возвраты: таблица возвратов с возвратом товара в партию исходной продажи и обратной логистикой.
+2. HTTP-клиенты реальных API Ozon и WB (сейчас - чтение из файлов того же формата), расписание загрузки и очередь.
+3. Сопоставление товаров с площадками из интерфейса и список «пришло с площадки, но не сопоставлено».
+4. Редактирование и удаление операций (сейчас только добавление), журнал изменений.
+5. Агрегатная таблица по дням для быстрых отчётов за большие периоды.
+6. Авторизация и роли.
