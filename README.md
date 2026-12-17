@@ -5,6 +5,10 @@
 
 Laravel 12, PHP 8.2+, MySQL или SQLite, Blade без сборки фронтенда.
 
+![Схема приложения](docs/images/architecture.png)
+
+![Структура базы данных](docs/images/db-schema.png)
+
 ## Запуск
 
 ```bash
@@ -51,7 +55,7 @@ php artisan test
 
 | | |
 |---|---|
-| Архитектура, схема БД, интеграции (задание 1) | `docs/architecture.md` |
+| Архитектура, схема БД, интеграции (задание 1) | `docs/architecture.md`, картинки в `docs/images` |
 | SQL-запросы отчётности | `docs/reports.sql`, `app/Domain/Reports` |
 | Ответы на задание 3 | `docs/answers.md` |
 | FIFO | `app/Domain/Fifo` |

@@ -2,6 +2,10 @@
 
 ## Схема архитектуры
 
+![Схема приложения](images/architecture.png)
+
+Та же схема в Mermaid:
+
 ```mermaid
 flowchart LR
     subgraph Sources[Источники данных]
@@ -54,6 +58,10 @@ flowchart LR
 Отчёты ничего не пишут, они только читают учётные таблицы.
 
 ## Сущности и связи
+
+![Структура базы данных](images/db-schema.png)
+
+Та же схема в Mermaid:
 
 ```mermaid
 erDiagram
@@ -138,7 +146,7 @@ erDiagram
     }
 ```
 
-SQL-описание - в миграциях `database/migrations/2026_12_17_*`.
+SQL-описание - в миграциях `database/migrations/2026_12_17_*`. Исходники схем-картинок - `docs/diagrams/*.html`.
 
 ## Ключевые решения
 

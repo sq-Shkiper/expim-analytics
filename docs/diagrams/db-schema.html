@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Схема БД</title>
+<style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #fff; font: 13px/1.3 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #1d2330; }
+    #canvas { position: relative; width: 2030px; height: 1000px; }
+    h1 { position: absolute; left: 90px; top: 26px; margin: 0; font-size: 22px; }
+    .subtitle { position: absolute; left: 90px; top: 58px; color: #6b7385; }
+    .legend { position: absolute; right: 70px; top: 30px; display: flex; gap: 16px; color: #4a5266; }
+    .legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+    .table { position: absolute; width: 260px; border: 1px solid #d5d9e2; border-radius: 8px; background: #fff; box-shadow: 0 2px 6px rgba(20, 30, 50, .06); overflow: hidden; z-index: 2; }
+    .table header { padding: 7px 12px; color: #fff; font-weight: 600; background: var(--c); display: flex; flex-direction: column; }
+    .table header small { font-weight: 400; opacity: .85; font-size: 11px; }
+    .col { display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-top: 1px solid #eef0f4; }
+    .col:first-of-type { border-top: 0; }
+    .col .name { flex: 1; }
+    .col .type { color: #8a93a6; font-size: 11px; font-family: ui-monospace, Menlo, monospace; }
+    .key { font-size: 9px; font-weight: 700; padding: 1px 4px; border-radius: 3px; width: 26px; text-align: center; }
+    .key.pk { background: #fff1c2; color: #8a6400; }
+    .key.fk { background: #e6edff; color: #2f5bd0; }
+    .key.uk { background: #eaf6ee; color: #1f7a45; }
+    .key.none { visibility: hidden; }
+    .note { padding: 5px 12px; color: #8a93a6; font-size: 11px; background: #fafbfc; border-top: 1px solid #eef0f4; }
+    svg { position: absolute; left: 0; top: 0; z-index: 1; overflow: visible; }
+</style>
+</head>
+<body>
+<div id="canvas">
+    <h1>Структура базы данных</h1>
+    <div class="subtitle">Суммы в копейках (bigint). У всех таблиц, кроме журнала загрузок, есть created_at и updated_at.</div>
+    <div class="legend">
+        <span style="--c:#2f6fed">Каталог</span>
+        <span style="--c:#1f9d55">Учёт операций</span>
+        <span style="--c:#e07b1f">Расчёт FIFO</span>
+        <span style="--c:#7a4fd6">Интеграции с площадками</span>
+    </div>
+    <svg id="lines" width="2030" height="1000"></svg>
+</div>
+
+<script>
+const C = { catalog: '#2f6fed', ops: '#1f9d55', fifo: '#e07b1f', sync: '#7a4fd6' };
+
+const tables = [
+    { id: 'purchases', group: 'ops', col: 0, row: 0, title: 'Поступления (партии)', cols: [
+        ['id', 'bigint', 'pk'], ['product_id', 'bigint', 'fk'], ['received_at', 'date'], ['quantity', 'int'],
+        ['unit_cost', 'bigint'], ['document', 'varchar'] ] },
+    { id: 'products', group: 'catalog', col: 1, row: 0, title: 'Товары', cols: [
+        ['id', 'bigint', 'pk'], ['sku', 'varchar', 'uk'], ['name', 'varchar'], ['is_active', 'bool'] ] },
+    { id: 'product_marketplace', group: 'catalog', col: 2, row: 0, title: 'ID товара на площадке', cols: [
+        ['id', 'bigint', 'pk'], ['product_id', 'bigint', 'fk'], ['marketplace_id', 'bigint', 'fk'],
+        ['external_id', 'varchar', 'uk'], ['external_article', 'varchar'] ],
+        note: 'external_id: SKU Ozon / nmID WB, уникален в площадке' },
+    { id: 'marketplaces', group: 'catalog', col: 3, row: 0, title: 'Площадки', cols: [
+        ['id', 'bigint', 'pk'], ['code', 'varchar', 'uk'], ['name', 'varchar'] ], note: 'ozon, wb' },
+    { id: 'marketplace_sync_runs', group: 'sync', col: 4, row: 0, title: 'Журнал загрузок', cols: [
+        ['id', 'bigint', 'pk'], ['marketplace_id', 'bigint', 'fk'], ['period_from', 'date'], ['period_to', 'date'],
+        ['status', 'varchar'], ['received / created', 'int'], ['updated / skipped', 'int'], ['error', 'text'],
+        ['started_at', 'timestamp'], ['finished_at', 'timestamp'] ] },
+
+    { id: 'fifo_allocations', group: 'fifo', col: 0, row: 1, title: 'Списания FIFO', cols: [
+        ['id', 'bigint', 'pk'], ['sale_id', 'bigint', 'fk'], ['purchase_id', 'bigint', 'fk'], ['quantity', 'int'],
+        ['unit_cost', 'bigint'], ['total_cost', 'bigint'] ],
+        note: 'пересобирается по товару при любом изменении; purchase_id = null - не хватило остатка' },
+    { id: 'sales', group: 'ops', col: 1, row: 1, title: 'Продажи', cols: [
+        ['id', 'bigint', 'pk'], ['product_id', 'bigint', 'fk'], ['marketplace_id', 'bigint', 'fk'], ['sold_at', 'date'],
+        ['quantity', 'int'], ['unit_price', 'bigint'], ['source', 'manual / api'], ['external_id', 'varchar', 'uk'] ] },
+    { id: 'expenses', group: 'ops', col: 2, row: 1, dy: 70, title: 'Расходы', cols: [
+        ['id', 'bigint', 'pk'], ['sale_id', 'bigint', 'fk'], ['product_id', 'bigint', 'fk'], ['marketplace_id', 'bigint', 'fk'],
+        ['incurred_at', 'date'], ['type', 'varchar'], ['amount', 'bigint'], ['source', 'manual / api'], ['external_id', 'varchar', 'uk'] ],
+        note: 'type: commission, logistics, advertising, other; sale_id = null - хранение, штрафы' },
+    { id: 'marketplace_operations', group: 'sync', col: 4, row: 1, title: 'Сырые операции площадок', cols: [
+        ['id', 'bigint', 'pk'], ['marketplace_id', 'bigint', 'fk'], ['sync_run_id', 'bigint', 'fk'], ['external_id', 'varchar', 'uk'],
+        ['type', 'varchar'], ['operation_date', 'date'], ['payload', 'json'], ['payload_hash', 'char(64)'], ['processed_at', 'timestamp'] ],
+        note: 'хэш показывает, что площадка изменила операцию задним числом' },
+];
+
+// side: с какой стороны выходить, если таблицы в одной колонке
+const edges = [
+    ['purchases.product_id', 'products.id'],
+    ['product_marketplace.product_id', 'products.id'],
+    ['product_marketplace.marketplace_id', 'marketplaces.id'],
+    ['sales.product_id', 'products.id', 'left'],
+    ['sales.marketplace_id', 'marketplaces.id'],
+    ['expenses.sale_id', 'sales.id'],
+    ['expenses.product_id', 'products.id'],
+    ['expenses.marketplace_id', 'marketplaces.id'],
+    ['fifo_allocations.sale_id', 'sales.id'],
+    ['fifo_allocations.purchase_id', 'purchases.id', 'left'],
+    ['marketplace_sync_runs.marketplace_id', 'marketplaces.id'],
+    ['marketplace_operations.marketplace_id', 'marketplaces.id'],
+    ['marketplace_operations.sync_run_id', 'marketplace_sync_runs.id', 'right'],
+];
+
+const W = 260, GAP = 130, LEFT = 90, TOP = 110, ROW_GAP = 130;
+const canvas = document.getElementById('canvas');
+const colX = c => LEFT + c * (W + GAP);
+
+for (const t of tables) {
+    const el = document.createElement('div');
+    el.className = 'table';
+    el.id = t.id;
+    el.style.setProperty('--c', C[t.group]);
+    el.innerHTML = `<header>${t.id}<small>${t.title}</small></header>` +
+        t.cols.map(([n, type, key]) =>
+            `<div class="col" data-col="${n}"><span class="key ${key || 'none'}">${(key || '').toUpperCase()}</span>` +
+            `<span class="name">${n}</span><span class="type">${type}</span></div>`).join('') +
+        (t.note ? `<div class="note">${t.note}</div>` : '');
+    el.style.left = colX(t.col) + 'px';
+    canvas.appendChild(el);
+    t.el = el;
+}
+
+const row0Bottom = Math.max(...tables.filter(t => t.row === 0).map(t => { t.el.style.top = TOP + 'px'; return TOP + t.el.offsetHeight; }));
+const row1Top = row0Bottom + ROW_GAP;
+tables.filter(t => t.row === 1).forEach(t => t.el.style.top = (row1Top + (t.dy || 0)) + 'px');
+const height = Math.max(...tables.map(t => t.el.offsetTop + t.el.offsetHeight)) + 50;
+canvas.style.height = height + 'px';
+const svg = document.getElementById('lines');
+svg.setAttribute('height', height);
+
+const byId = Object.fromEntries(tables.map(t => [t.id, t]));
+const lanes = {};
+const lane = (key, center, step = 13) => {
+    const n = lanes[key] = (lanes[key] ?? -1) + 1;
+    return center + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * step;
+};
+const gapX = g => colX(g) - GAP / 2;
+const channelY = row0Bottom + ROW_GAP / 2;
+
+function point(ref) {
+    const [tid, col] = ref.split('.');
+    const t = byId[tid];
+    const row = t.el.querySelector(`[data-col="${col}"]`);
+    return { t, y: t.el.offsetTop + row.offsetTop + row.offsetHeight / 2, left: t.el.offsetLeft, right: t.el.offsetLeft + W };
+}
+
+function draw(fromRef, toRef, side) {
+    const a = point(fromRef), b = point(toRef);
+    const color = C[b.t.group];
+    let pts, dirA, dirB;
+
+    if (a.t.col === b.t.col) {
+        const right = side === 'right';
+        const g = right ? a.t.col + 1 : a.t.col;
+        const x = lane('g' + g, gapX(g) + (right ? -14 : 14));
+        const ax = right ? a.right : a.left, bx = right ? b.right : b.left;
+        pts = [[ax, a.y], [x, a.y], [x, b.y], [bx, b.y]];
+        dirA = dirB = right ? 1 : -1;
+    } else {
+        const toRight = b.t.col > a.t.col;
+        const ax = toRight ? a.right : a.left, bx = toRight ? b.left : b.right;
+        const gA = toRight ? a.t.col + 1 : a.t.col, gB = toRight ? b.t.col : b.t.col + 1;
+        dirA = toRight ? 1 : -1; dirB = -dirA;
+        if (gA === gB) {
+            const x = lane('g' + gA, gapX(gA));
+            pts = [[ax, a.y], [x, a.y], [x, b.y], [bx, b.y]];
+        } else {
+            const x1 = lane('g' + gA, gapX(gA)), x2 = lane('g' + gB, gapX(gB)), y = lane('ch', channelY, 10);
+            pts = [[ax, a.y], [x1, a.y], [x1, y], [x2, y], [x2, b.y], [bx, b.y]];
+        }
+    }
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', rounded(pts, 7));
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', color);
+    path.setAttribute('stroke-width', '1.6');
+    path.setAttribute('stroke-opacity', '.8');
+    svg.appendChild(path);
+
+    // «много» на стороне внешнего ключа, «один» на стороне первичного
+    const [fx, fy] = pts[0];
+    mark(`M${fx + dirA * 13} ${fy} L${fx} ${fy - 6} M${fx + dirA * 13} ${fy} L${fx} ${fy} M${fx + dirA * 13} ${fy} L${fx} ${fy + 6}`, color);
+    const [tx, ty] = pts[pts.length - 1];
+    mark(`M${tx + dirB * 7} ${ty - 6} L${tx + dirB * 7} ${ty + 6} M${tx + dirB * 11} ${ty - 6} L${tx + dirB * 11} ${ty + 6}`, color);
+}
+
+function mark(d, color) {
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', d);
+    p.setAttribute('stroke', color);
+    p.setAttribute('stroke-width', '1.6');
+    svg.appendChild(p);
+}
+
+function rounded(pts, r) {
+    let d = `M${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+        const [px, py] = pts[i - 1], [x, y] = pts[i], [nx, ny] = pts[i + 1];
+        const r1 = Math.min(r, Math.hypot(x - px, y - py) / 2, Math.hypot(nx - x, ny - y) / 2);
+        const ux = Math.sign(x - px), uy = Math.sign(y - py), vx = Math.sign(nx - x), vy = Math.sign(ny - y);
+        d += ` L${x - ux * r1} ${y - uy * r1} Q${x} ${y} ${x + vx * r1} ${y + vy * r1}`;
+    }
+    const [lx, ly] = pts[pts.length - 1];
+    return d + ` L${lx} ${ly}`;
+}
+
+edges.forEach(([a, b, side]) => draw(a, b, side));
+</script>
+</body>
+</html>

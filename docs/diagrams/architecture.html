@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Схема приложения</title>
+<style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #fff; font: 13px/1.35 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #1d2330; }
+    #canvas { position: relative; width: 1580px; height: 975px; }
+    h1 { position: absolute; left: 30px; top: 22px; margin: 0; font-size: 22px; }
+    .subtitle { position: absolute; left: 30px; top: 54px; color: #6b7385; }
+    .legend { position: absolute; right: 50px; top: 28px; display: flex; gap: 22px; color: #4a5266; align-items: center; }
+    .legend i { display: inline-block; width: 34px; border-top: 2px solid #5b6478; margin-right: 6px; vertical-align: middle; }
+    .legend i.dash { border-top-style: dashed; }
+
+    .lane { position: absolute; border-radius: 12px; background: #f6f7f9; border: 1px solid #eceef2; }
+    .lane > .lane__title { position: absolute; left: 15px; top: 10px; font-weight: 600; color: #4a5266; font-size: 12px; text-transform: uppercase; letter-spacing: .4px; }
+    .lane--future { background: #fbfaff; border: 1px dashed #c9bdf0; }
+
+    .box { position: absolute; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+        padding: 8px 12px; background: #fff; border: 1.5px solid var(--c, #c8cdd8); border-left-width: 5px; border-radius: 8px; }
+    .box b { font-size: 13px; }
+    .box span { color: #5d6579; font-size: 12px; }
+    .box code { font: 11px ui-monospace, Menlo, monospace; color: #3b4357; background: #f1f3f7; padding: 0 3px; border-radius: 3px; }
+    .box.future { border-style: dashed; border-left-width: 1.5px; background: #fff; --c: #a993e6; }
+    .box.event { background: #fff7ec; --c: #e07b1f; }
+    .box.port { background: #f3f0ff; --c: #7a4fd6; text-align: center; align-items: center; }
+
+    .src { --c: #6b7385; }
+    .int { --c: #7a4fd6; }
+    .core { --c: #1f9d55; }
+    .rep { --c: #e07b1f; }
+    .ui { --c: #2f6fed; }
+
+    svg { position: absolute; left: 0; top: 0; z-index: 1; overflow: visible; }
+</style>
+</head>
+<body>
+<div id="canvas">
+    <h1>Схема приложения</h1>
+    <div class="subtitle">Поток данных: площадка → сырые операции → учёт → пересчёт FIFO → отчёты. Новые модули подключаются через три точки внизу, не меняя ядро.</div>
+    <div class="legend"><span><i></i>реализовано в прототипе</span><span><i class="dash"></i>в перспективе</span></div>
+
+    <div class="lane" style="left:30px;top:100px;width:250px;height:560px"><div class="lane__title">Источники данных</div></div>
+    <div class="lane" style="left:320px;top:100px;width:280px;height:560px"><div class="lane__title">Интеграции и ввод</div></div>
+    <div class="lane" style="left:640px;top:100px;width:300px;height:560px"><div class="lane__title">Ядро учёта</div></div>
+    <div class="lane" style="left:980px;top:100px;width:260px;height:560px"><div class="lane__title">Отчётность</div></div>
+    <div class="lane" style="left:1280px;top:100px;width:270px;height:560px"><div class="lane__title">Интерфейс руководителя</div></div>
+    <div class="lane lane--future" style="left:30px;top:780px;width:1520px;height:170px"><div class="lane__title" style="color:#7a4fd6;top:auto;bottom:10px">Модули в перспективе</div></div>
+
+    <div id="ozon" class="box src" style="left:45px;top:145px;width:220px;height:62px"><b>Ozon Seller API</b><span>финансовые операции</span></div>
+    <div id="wb" class="box src" style="left:45px;top:222px;width:220px;height:62px"><b>Wildberries API</b><span>отчёт о реализации</span></div>
+    <div id="manual" class="box src" style="left:45px;top:330px;width:220px;height:78px"><b>Ручной ввод</b><span>страница «Операции»: поступления, продажи с расходами</span></div>
+    <div id="ym" class="box future" style="left:45px;top:440px;width:220px;height:50px"><b>Яндекс Маркет, свой сайт</b></div>
+    <div id="onec" class="box future" style="left:45px;top:505px;width:220px;height:50px"><b>1С / МойСклад</b></div>
+    <div id="suppl" class="box future" style="left:45px;top:570px;width:220px;height:62px"><b>Поставщики</b><span>прайсы, накладные</span></div>
+
+    <div id="client" class="box int" style="left:335px;top:145px;width:250px;height:76px"><b>MarketplaceClient</b><span>Ozon / WB, в прототипе - имитация API из JSON</span></div>
+    <div id="raw" class="box int" style="left:335px;top:245px;width:250px;height:70px"><b>Сырые операции</b><span><code>marketplace_operations</code> + хэш</span></div>
+    <div id="importer" class="box int" style="left:335px;top:340px;width:250px;height:86px"><b>MarketplaceImporter</b><span>upsert по внешнему ID, правки задним числом, журнал загрузок</span></div>
+    <div id="opservice" class="box int" style="left:335px;top:470px;width:250px;height:76px"><b>OperationService</b><span>ввод операций, проверка остатка на дату</span></div>
+    <div id="cron" class="box int" style="left:335px;top:570px;width:250px;height:62px"><b>marketplaces:sync</b><span>запуск по расписанию, окно 30 дней</span></div>
+
+    <div id="catalog" class="box core" style="left:655px;top:145px;width:270px;height:70px"><b>Каталог</b><span><code>products</code>, <code>product_marketplace</code></span></div>
+    <div id="operations" class="box core" style="left:655px;top:245px;width:270px;height:86px"><b>Учётные операции</b><span><code>purchases</code>, <code>sales</code>, <code>expenses</code></span></div>
+    <div id="event" class="box event" style="left:655px;top:365px;width:270px;height:62px"><b>Событие InventoryChanged</b><span>изменились операции товара</span></div>
+    <div id="fifo" class="box core" style="left:655px;top:460px;width:270px;height:86px"><b>FIFO</b><span><code>FifoCalculator</code> → <code>fifo_allocations</code>, полный пересчёт по товару</span></div>
+
+    <div id="profit" class="box rep" style="left:995px;top:245px;width:230px;height:86px"><b>ProfitReport</b><span>SQL: выручка, себестоимость, расходы по товару × площадке</span></div>
+    <div id="stock" class="box rep" style="left:995px;top:420px;width:230px;height:70px"><b>StockReport</b><span>SQL: остатки по партиям на дату</span></div>
+
+    <div id="p-dash" class="box ui" style="left:1295px;top:145px;width:240px;height:62px"><b>Сводка</b><span>KPI, товары, площадки, расходы</span></div>
+    <div id="p-details" class="box ui" style="left:1295px;top:230px;width:240px;height:62px"><b>Детализация</b><span>показатель → операции → партии</span></div>
+    <div id="p-stock" class="box ui" style="left:1295px;top:420px;width:240px;height:62px"><b>Остатки</b><span>партии и цены закупки</span></div>
+    <div id="p-ops" class="box ui" style="left:1295px;top:505px;width:240px;height:62px"><b>Операции</b><span>списки и формы ввода</span></div>
+
+    <div id="port-write" class="box port" style="left:335px;top:690px;width:250px;height:52px"><b>Запись операций</b><span>через OperationService</span></div>
+    <div id="port-event" class="box port" style="left:655px;top:690px;width:270px;height:52px"><b>Подписка на InventoryChanged</b></div>
+    <div id="port-read" class="box port" style="left:995px;top:690px;width:230px;height:52px"><b>Чтение отчётов</b><span>SQL / внутренний API</span></div>
+
+    <div id="m-purchase" class="box future" style="left:45px;top:795px;width:200px;height:82px"><b>Закупки и поставщики</b><span>заказы поставщикам, приход партий</span></div>
+    <div id="m-returns" class="box future" style="left:260px;top:795px;width:200px;height:82px"><b>Возвраты</b><span>товар обратно в партию, обратная логистика</span></div>
+    <div id="m-warehouse" class="box future" style="left:475px;top:795px;width:200px;height:82px"><b>Склад и остатки FBO</b><span>склады площадок, товар в пути</span></div>
+    <div id="m-notify" class="box future" style="left:690px;top:795px;width:200px;height:82px"><b>Уведомления</b><span>Telegram: товар заканчивается, нет себестоимости</span></div>
+    <div id="m-pricing" class="box future" style="left:905px;top:795px;width:200px;height:82px"><b>Ценообразование</b><span>минимальная цена от себестоимости FIFO</span></div>
+    <div id="m-finance" class="box future" style="left:1120px;top:795px;width:200px;height:82px"><b>Финансы</b><span>налоги, ДДС, постоянные расходы</span></div>
+    <div id="m-ai" class="box future" style="left:1335px;top:795px;width:200px;height:82px"><b>ИИ-ассистент</b><span>вопросы по отчётам через tool calling</span></div>
+
+    <svg id="lines" width="1580" height="975">
+        <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0 0 L10 5 L0 10 z" fill="#5b6478"/>
+            </marker>
+            <marker id="arr-f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0 0 L10 5 L0 10 z" fill="#a993e6"/>
+            </marker>
+        </defs>
+    </svg>
+</div>
+
+<script>
+const svg = document.getElementById('lines');
+const box = id => {
+    const el = document.getElementById(id);
+    const x = el.offsetLeft, y = el.offsetTop, w = el.offsetWidth, h = el.offsetHeight;
+    return { L: [x, y + h / 2], R: [x + w, y + h / 2], T: [x + w / 2, y], B: [x + w / 2, y + h], x, y, w, h };
+};
+
+function line(points, future = false) {
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', rounded(points, 8));
+    p.setAttribute('fill', 'none');
+    p.setAttribute('stroke', future ? '#a993e6' : '#5b6478');
+    p.setAttribute('stroke-width', future ? '1.6' : '1.8');
+    if (future) p.setAttribute('stroke-dasharray', '6 5');
+    p.setAttribute('marker-end', future ? 'url(#arr-f)' : 'url(#arr)');
+    svg.appendChild(p);
+}
+
+function rounded(pts, r) {
+    let d = `M${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+        const [px, py] = pts[i - 1], [x, y] = pts[i], [nx, ny] = pts[i + 1];
+        const r1 = Math.min(r, Math.hypot(x - px, y - py) / 2, Math.hypot(nx - x, ny - y) / 2);
+        const ux = Math.sign(x - px), uy = Math.sign(y - py), vx = Math.sign(nx - x), vy = Math.sign(ny - y);
+        d += ` L${x - ux * r1} ${y - uy * r1} Q${x} ${y} ${x + vx * r1} ${y + vy * r1}`;
+    }
+    const [lx, ly] = pts[pts.length - 1];
+    return d + ` L${lx} ${ly}`;
+}
+
+// слева направо через промежуток между колонками
+function h(from, to, gx, dyFrom = 0, dyTo = 0, future = false) {
+    const a = box(from).R, b = box(to).L;
+    line([[a[0], a[1] + dyFrom], [gx, a[1] + dyFrom], [gx, b[1] + dyTo], [b[0], b[1] + dyTo]], future);
+}
+
+// сверху вниз
+function v(from, to, dxFrom = 0, dxTo = 0, future = false) {
+    const a = box(from).B, b = box(to).T;
+    const my = (a[1] + b[1]) / 2;
+    line([[a[0] + dxFrom, a[1]], [a[0] + dxFrom, my], [b[0] + dxTo, my], [b[0] + dxTo, b[1]]], future);
+}
+
+h('ozon', 'client', 300, 0, -10);
+h('wb', 'client', 300, 0, 10);
+h('ym', 'client', 292, 0, 20, true);
+v('client', 'raw');
+v('raw', 'importer');
+(() => { const a = box('cron'), b = box('importer'); line([[a.x, a.y + a.h / 2], [327, a.y + a.h / 2], [327, b.y + b.h - 18], [b.x, b.y + b.h - 18]]); })();
+h('manual', 'opservice', 300, 0, 0);
+h('onec', 'opservice', 292, 0, 18, true);
+h('importer', 'catalog', 612, -14, 10);
+h('importer', 'operations', 620, 8, 0);
+h('opservice', 'operations', 628, 0, 22);
+v('operations', 'event');
+v('event', 'fifo');
+h('operations', 'profit', 960, -10, -10);
+h('fifo', 'profit', 952, -10, 18);
+h('fifo', 'stock', 968, 10, 0);
+h('profit', 'p-dash', 1260, -10, 0);
+h('profit', 'p-details', 1268, 10, 0);
+h('stock', 'p-stock', 1260, 0, 0);
+h('stock', 'p-dash', 1252, -14, 14);
+
+// точки подключения
+(() => {
+    const op = box('operations'), pw = box('port-write');
+    line([[op.x, op.y + op.h - 12], [636, op.y + op.h - 12], [636, 670], [pw.x + pw.w - 40, 670], [pw.x + pw.w - 40, pw.y]]);
+    const ev = box('event'), pe = box('port-event');
+    line([[ev.x + ev.w, ev.y + ev.h / 2], [944, ev.y + ev.h / 2], [944, 668], [pe.x + pe.w - 40, 668], [pe.x + pe.w - 40, pe.y]]);
+    const st = box('stock'), pr = box('port-read');
+    line([[st.x + st.w / 2, st.y + st.h], [pr.x + pr.w / 2, pr.y]]);
+})();
+
+// модули в перспективе
+const up = (mod, port, dx, ch) => {
+    const m = box(mod), p = box(port);
+    const tx = p.x + p.w / 2 + dx;
+    line([[m.x + m.w / 2, m.y], [m.x + m.w / 2, ch], [tx, ch], [tx, p.y + p.h]], true);
+};
+up('m-purchase', 'port-write', -60, 758);
+up('m-returns', 'port-write', -20, 765);
+up('m-warehouse', 'port-event', -60, 762);
+up('m-notify', 'port-event', -20, 772);
+up('m-pricing', 'port-read', -60, 772);
+up('m-finance', 'port-read', 0, 765);
+up('m-ai', 'port-read', 60, 758);
+(() => { const s = box('suppl'), m = box('m-purchase'); line([[s.x + 30, s.y + s.h], [s.x + 30, m.y]], true); })();
+</script>
+</body>
+</html>
