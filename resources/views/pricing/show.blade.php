@@ -7,7 +7,7 @@
 
     <div class="page-head">
         <div>
-            <p class="muted small"><a href="{{ route('pricing.index') }}">← Цены</a></p>
+            <p class="muted small"><a href="{{ route('pricing.index') }}">← Расчёт цен</a></p>
             <h1>{{ $ctx->listing->product->name }} · {{ $ctx->marketplace->name }}</h1>
             <p class="muted">
                 Остаток {{ $ctx->stockQuantity() }} шт. · текущая цена @rub($ctx->currentPrice)

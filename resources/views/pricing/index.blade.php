@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Цены')
+@section('title', 'Расчёт цен')
 
 @section('content')
     <div class="page-head">
         <div>
-            <h1>Цены и маржа</h1>
+            <h1>Расчёт цен</h1>
             <p class="muted">
                 Себестоимость - следующая партия по FIFO, ставки - из фактических продаж за {{ $history->from->format('d.m') }}-{{ $history->to->format('d.m.Y') }}.
                 Откройте товар, чтобы посчитать свою цену или маржу.
@@ -17,27 +17,28 @@
         <div class="alert alert--warn">{{ $errors->first() }}</div>
     @endif
 
-    <form method="get" class="card mass">
-        <div>
-            <h2>Массовое изменение цен</h2>
-            <p class="muted small">Посчитать цены по одной марже и применить к отмеченным товарам. Товары с индивидуальным расчётом не меняются.</p>
-        </div>
-        <label class="inline">Маржа, %
-            <input type="number" name="margin" step="0.5" value="{{ $previewMargin }}" placeholder="например 30" required>
-        </label>
-        <button class="btn btn--ghost" type="submit">Рассчитать</button>
-        @if ($previewMargin !== null)
-            <a href="{{ route('pricing.index') }}" class="muted">сбросить</a>
-        @endif
-    </form>
-
-    <form method="post" action="{{ route('pricing.mass') }}" class="card">
+    <form method="post" action="{{ route('pricing.mass') }}" id="mass-form">
         @csrf
-        <input type="hidden" name="margin" value="{{ $previewMargin }}">
+        <div class="card mass">
+            <div>
+                <h2>Массовое изменение цен</h2>
+                <p class="muted small">Отметьте товары, задайте маржу и нажмите «Рассчитать», чтобы увидеть новые цены. Товары с индивидуальным расчётом меняются только в своей карточке.</p>
+            </div>
+            <label class="inline">Маржа, %
+                <input type="number" name="margin" step="0.5" value="{{ $previewMargin }}" placeholder="например 30">
+            </label>
+            <button class="btn btn--ghost" type="button" id="mass-preview" data-url="{{ route('pricing.index') }}">Рассчитать</button>
+            <button class="btn" type="submit">Применить к выбранным</button>
+            @if ($previewMargin !== null)
+                <a href="{{ route('pricing.index') }}" class="muted">сбросить</a>
+            @endif
+        </div>
+
+        <div class="card">
         <table class="table">
             <thead>
             <tr>
-                @if ($previewMargin !== null)<th><input type="checkbox" onclick="document.querySelectorAll('.pick').forEach(c => c.checked = this.checked)"></th>@endif
+                <th class="check"><input type="checkbox" id="pick-all" title="Выбрать все"></th>
                 <th>Товар</th>
                 <th>Площадка</th>
                 <th class="num">Остаток</th>
@@ -57,9 +58,12 @@
             @foreach ($rows as $row)
                 @php($ctx = $row->ctx)
                 <tr>
-                    @if ($previewMargin !== null)
-                        <td>@if ($row->preview)<input type="checkbox" class="pick" name="listings[]" value="{{ $ctx->listing->id }}" checked>@endif</td>
-                    @endif
+                    <td class="check">
+                        <input type="checkbox" class="pick" name="listings[]" value="{{ $ctx->listing->id }}"
+                               @checked(in_array($ctx->listing->id, $selected, true))
+                               @disabled($ctx->hasIndividualRule())
+                               @if ($ctx->hasIndividualRule()) title="Индивидуальный расчёт - цена меняется в карточке товара" @endif>
+                    </td>
                     <td>
                         {{ $ctx->listing->product->name }}
                         @if ($ctx->hasIndividualRule())<span class="tag tag--rule">индивидуальный расчёт</span>@endif
@@ -96,10 +100,31 @@
             @endforeach
             </tbody>
         </table>
-        @if ($previewMargin !== null)
-            <button class="btn" type="submit" style="margin-top:12px">Применить к отмеченным</button>
-        @endif
+        </div>
     </form>
+
+    <script>
+        (() => {
+            const all = document.getElementById('pick-all');
+            const picks = [...document.querySelectorAll('.pick:not(:disabled)')];
+            const sync = () => {
+                const checked = picks.filter(c => c.checked).length;
+                all.checked = checked > 0 && checked === picks.length;
+                all.indeterminate = checked > 0 && checked < picks.length;
+            };
+            all.addEventListener('change', () => { picks.forEach(c => c.checked = all.checked); sync(); });
+            picks.forEach(c => c.addEventListener('change', sync));
+            sync();
+
+            const preview = document.getElementById('mass-preview');
+            preview.addEventListener('click', () => {
+                const params = new URLSearchParams();
+                params.set('margin', document.querySelector('#mass-form [name=margin]').value);
+                picks.filter(c => c.checked).forEach(c => params.append('listings[]', c.value));
+                location.href = preview.dataset.url + '?' + params;
+            });
+        })();
+    </script>
 
     <section class="card">
         <h2>Настройки площадок</h2>

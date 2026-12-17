@@ -50,6 +50,7 @@ class PricingController extends Controller
             'rows' => $rows,
             'marketplaces' => Marketplace::orderBy('name')->get(),
             'previewMargin' => $previewMargin,
+            'selected' => array_map('intval', (array) $request->query('listings', [])),
             'history' => PricingService::historyPeriod(),
             'changes' => PriceChange::with(['product', 'marketplace'])->latest('id')->limit(10)->get(),
         ]);
@@ -140,7 +141,10 @@ class PricingController extends Controller
             'margin' => ['required', 'numeric', 'min:-50', 'max:90'],
             'listings' => ['required', 'array', 'min:1'],
             'listings.*' => ['integer', 'exists:product_marketplace,id'],
-        ], ['listings.required' => 'Отметьте товары, к которым применить цену.']);
+        ], [
+            'margin.required' => 'Укажите маржу для массового изменения.',
+            'listings.required' => 'Отметьте товары, к которым применить цену.',
+        ]);
 
         $r = $this->pricing->massApply($data['listings'], (float) $data['margin']);
 
