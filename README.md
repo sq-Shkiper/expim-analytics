@@ -7,13 +7,20 @@
 
 Laravel 12, PHP 8.2+, MySQL или SQLite, Blade без сборки фронтенда.
 
+**Демо:** https://expim.89-126-193-153.sslip.io - можно добавлять, править и удалять операции. Данные сбрасываются
+к исходным каждую ночь (04:00 UTC+5).
+
 ![Схема приложения](docs/images/architecture.png)
 
 ![Структура базы данных](docs/images/db-schema.png)
 
 ## Запуск
 
+Нужны PHP 8.2+ с расширением `pdo_sqlite` и Composer. MySQL и веб-сервер не нужны.
+
 ```bash
+git clone https://github.com/sq-Shkiper/expim-analytics.git
+cd expim-analytics
 composer install
 cp .env.example .env
 php artisan key:generate
