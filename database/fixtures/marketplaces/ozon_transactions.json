@@ -1,0 +1,30 @@
+{
+    "result": {
+        "operations": [
+            {
+                "operation_id": 30010001,
+                "operation_type": "OperationAgentDeliveredToCustomer",
+                "operation_type_name": "Доставка покупателю",
+                "operation_date": "2026-12-10 14:20:00",
+                "type": "orders",
+                "accruals_for_sale": 1250,
+                "sale_commission": -125,
+                "amount": 1065,
+                "posting": {
+                    "posting_number": "0141-0001-1",
+                    "delivery_schema": "FBO",
+                    "order_date": "2026-12-09 18:05:00",
+                    "warehouse_id": 1020000
+                },
+                "items": [
+                    {"name": "Товар Б", "sku": 1840002}
+                ],
+                "services": [
+                    {"name": "MarketplaceServiceItemDirectFlowLogistic", "price": -60}
+                ]
+            }
+        ],
+        "page_count": 1,
+        "row_count": 1
+    }
+}

@@ -1,0 +1,47 @@
+[
+    {
+        "realizationreport_id": 500100,
+        "rrd_id": 9100001,
+        "rr_dt": "2026-12-11",
+        "sale_dt": "2026-12-11T10:15:00",
+        "srid": "wb-1f2e3d-0001",
+        "nm_id": 254000101,
+        "sa_name": "A-001",
+        "doc_type_name": "Продажа",
+        "supplier_oper_name": "Продажа",
+        "quantity": 1,
+        "retail_price_withdisc_rub": 1600,
+        "ppvz_for_pay": 1424,
+        "delivery_rub": 0,
+        "storage_fee": 0
+    },
+    {
+        "realizationreport_id": 500100,
+        "rrd_id": 9100002,
+        "rr_dt": "2026-12-11",
+        "srid": "wb-1f2e3d-0001",
+        "nm_id": 254000101,
+        "sa_name": "A-001",
+        "doc_type_name": "",
+        "supplier_oper_name": "Логистика",
+        "quantity": 0,
+        "retail_price_withdisc_rub": 0,
+        "ppvz_for_pay": 0,
+        "delivery_rub": 55,
+        "storage_fee": 0
+    },
+    {
+        "realizationreport_id": 500100,
+        "rrd_id": 9100003,
+        "rr_dt": "2026-12-12",
+        "nm_id": 254000101,
+        "sa_name": "A-001",
+        "doc_type_name": "",
+        "supplier_oper_name": "Хранение",
+        "quantity": 0,
+        "retail_price_withdisc_rub": 0,
+        "ppvz_for_pay": 0,
+        "delivery_rub": 0,
+        "storage_fee": 30
+    }
+]
